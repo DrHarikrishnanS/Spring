@@ -1,0 +1,384 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive Spring Stiffness</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #eef2f7;
+  color: #172033;
+}
+header {
+  background: #173b70;
+  color: white;
+  padding: 24px;
+  text-align: center;
+}
+header h1 { margin: 0 0 8px; }
+header p { margin: 0; color: #dbeafe; }
+.container {
+  max-width: 1050px;
+  margin: 25px auto;
+  padding: 15px;
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 20px;
+}
+.card {
+  background: white;
+  padding: 20px;
+  border-radius: 14px;
+  box-shadow: 0 4px 15px #0000000d;
+}
+h2 { font-size: 19px; margin-top: 0; }
+.stage {
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 15px;
+}
+svg { width: 100%; height: auto; }
+.control { margin: 23px 0; }
+.control label {
+  display: flex;
+  justify-content: space-between;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+input[type=range] {
+  width: 100%;
+  accent-color: #2563eb;
+}
+.value { color: #2563eb; }
+.results {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 8px;
+  margin-top: 15px;
+}
+.result {
+  background: #eaf2ff;
+  padding: 12px 5px;
+  border-radius: 8px;
+  text-align: center;
+}
+.result small {
+  display: block;
+  color: #475569;
+  margin-bottom: 6px;
+}
+.result strong { font-size: 17px; }
+.formula {
+  padding: 17px;
+  background: #eff6ff;
+  border-left: 4px solid #2563eb;
+  margin: 15px 0;
+  font-size: 18px;
+  line-height: 1.7;
+}
+button {
+  padding: 11px 15px;
+  border: none;
+  border-radius: 7px;
+  background: #2563eb;
+  color: white;
+  cursor: pointer;
+  margin: 5px 4px 5px 0;
+  font-weight: bold;
+}
+button:hover { background: #1d4ed8; }
+canvas {
+  width: 100%;
+  height: 230px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+.note {
+  background: #ecfdf5;
+  padding: 13px;
+  border-radius: 8px;
+  line-height: 1.5;
+  margin-top: 15px;
+}
+@media(max-width:750px) {
+  .container { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Spring Stiffness Demonstration</h1>
+  <p>Explore the relationship between force, displacement and spring stiffness</p>
+</header>
+
+<div class="container">
+
+<section class="card">
+  <h2>1. Interactive Spring Model</h2>
+
+  <div class="stage">
+    <svg viewBox="0 0 600 260">
+      <defs>
+        <pattern id="wall" width="8" height="8"
+          patternUnits="userSpaceOnUse">
+          <path d="M0 0 L8 8" stroke="#94a3b8" stroke-width="2"/>
+        </pattern>
+      </defs>
+
+      <rect x="25" y="65" width="25" height="130"
+        fill="url(#wall)" stroke="#64748b"/>
+
+      <line x1="50" y1="65" x2="50" y2="195"
+        stroke="#334155" stroke-width="3"/>
+
+      <path id="spring" fill="none" stroke="#2563eb"
+        stroke-width="5" stroke-linejoin="round"/>
+
+      <rect id="load" x="0" y="105" width="65" height="55"
+        rx="6" fill="#f59e0b" stroke="#92400e" stroke-width="2"/>
+
+      <text id="loadText" x="0" y="138"
+        text-anchor="middle" font-size="15"
+        font-weight="bold" fill="#422006">LOAD</text>
+
+      <text x="35" y="45" text-anchor="middle"
+        font-size="13" fill="#475569">Fixed wall</text>
+
+      <text x="300" y="230" text-anchor="middle"
+        font-size="14" fill="#64748b">
+        Spring deformation
+      </text>
+    </svg>
+
+    <div class="results">
+      <div class="result">
+        <small>Stiffness</small>
+        <strong id="kValue">100 N/m</strong>
+      </div>
+      <div class="result">
+        <small>Displacement</small>
+        <strong id="xValue">0.10 m</strong>
+      </div>
+      <div class="result">
+        <small>Force</small>
+        <strong id="fValue">10 N</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="control">
+    <label>
+      Spring stiffness (k)
+      <span class="value" id="kLabel">100 N/m</span>
+    </label>
+    <input type="range" id="k" min="20" max="300"
+      value="100" step="5">
+  </div>
+
+  <div class="control">
+    <label>
+      Displacement (x)
+      <span class="value" id="xLabel">0.10 m</span>
+    </label>
+    <input type="range" id="x" min="0.02" max="0.30"
+      value="0.10" step="0.01">
+  </div>
+
+  <button onclick="resetValues()">Reset</button>
+  <button onclick="compareSprings()">Compare Springs</button>
+
+  <div id="comparison" class="note" hidden></div>
+</section>
+
+<section class="card">
+  <h2>2. Understanding Spring Stiffness</h2>
+
+  <p>
+    Spring stiffness indicates the resistance offered by a
+    spring against deformation.
+  </p>
+
+  <div class="formula">
+    <b>Hooke's Law</b><br>
+    F = k × x
+    <hr>
+    F = Applied force (N)<br>
+    k = Spring stiffness (N/m)<br>
+    x = Displacement (m)
+  </div>
+
+  <p><b>Observe:</b></p>
+  <ul>
+    <li>Higher stiffness requires more force.</li>
+    <li>Lower stiffness requires less force.</li>
+    <li>For a given spring, force increases linearly with displacement.</li>
+  </ul>
+
+  <div class="note" id="observation">
+    Increase the stiffness slider to observe how the required force changes.
+  </div>
+
+  <h2 style="margin-top:25px">3. Force vs Displacement</h2>
+  <canvas id="graph" width="600" height="280"></canvas>
+
+  <p style="font-size:13px;color:#64748b">
+    The slope of the graph represents spring stiffness.
+    A steeper line indicates a stiffer spring.
+  </p>
+</section>
+
+</div>
+
+<script>
+const kSlider = document.getElementById("k");
+const xSlider = document.getElementById("x");
+
+function update() {
+  const k = Number(kSlider.value);
+  const x = Number(xSlider.value);
+  const F = k * x;
+
+  document.getElementById("kValue").textContent = k + " N/m";
+  document.getElementById("xValue").textContent = x.toFixed(2) + " m";
+  document.getElementById("fValue").textContent = F.toFixed(1) + " N";
+
+  document.getElementById("kLabel").textContent = k + " N/m";
+  document.getElementById("xLabel").textContent = x.toFixed(2) + " m";
+
+  document.getElementById("observation").innerHTML =
+    "At a displacement of <b>" + x.toFixed(2) +
+    " m</b>, the spring requires <b>" + F.toFixed(1) +
+    " N</b> of force.";
+
+  drawSpring(x);
+  drawGraph(k, x);
+}
+
+function drawSpring(x) {
+  const start = 50;
+  const end = 310 + (x / 0.30) * 200;
+  const loadWidth = 65;
+  const length = end - start - loadWidth;
+  const center = 132;
+  const points = [];
+
+  points.push(`${start},${center}`);
+
+  for(let i=0; i<=22; i++) {
+    const px = start + length * i/22;
+    const py = center + (i===0 || i===22 ? 0 :
+      (i%2===0 ? 17 : -17));
+    points.push(`${px},${py}`);
+  }
+
+  document.getElementById("spring")
+    .setAttribute("d", "M" + points.join(" L"));
+
+  document.getElementById("load").setAttribute("x", end);
+  document.getElementById("loadText").setAttribute("x", end+32);
+}
+
+function drawGraph(k, currentX) {
+  const canvas = document.getElementById("graph");
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  const left = 55, right = 20, top = 20, bottom = 45;
+  const plotW = w-left-right;
+  const plotH = h-top-bottom;
+  const maxX = 0.30, maxF = 90;
+
+  ctx.clearRect(0,0,w,h);
+  ctx.font = "13px Arial";
+  ctx.strokeStyle = "#e2e8f0";
+
+  for(let i=0; i<=6; i++) {
+    const px = left + plotW*i/6;
+    const py = top + plotH*i/6;
+
+    ctx.beginPath();
+    ctx.moveTo(px,top);
+    ctx.lineTo(px,top+plotH);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(left,py);
+    ctx.lineTo(left+plotW,py);
+    ctx.stroke();
+
+    ctx.fillStyle = "#475569";
+    ctx.textAlign = "center";
+    ctx.fillText((maxX*i/6).toFixed(2),px,h-20);
+
+    ctx.textAlign = "right";
+    ctx.fillText((maxF*(6-i)/6).toFixed(0),left-8,py+4);
+  }
+
+  ctx.strokeStyle = "#334155";
+  ctx.beginPath();
+  ctx.moveTo(left,top);
+  ctx.lineTo(left,top+plotH);
+  ctx.lineTo(left+plotW,top+plotH);
+  ctx.stroke();
+
+  ctx.fillStyle = "#334155";
+  ctx.textAlign = "center";
+  ctx.fillText("Displacement x (m)",left+plotW/2,h-3);
+
+  ctx.save();
+  ctx.translate(14,top+plotH/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText("Force F (N)",0,0);
+  ctx.restore();
+
+  const px = v => left + v/maxX*plotW;
+  const py = v => top + plotH - v/maxF*plotH;
+
+  ctx.strokeStyle = "#2563eb";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(px(0),py(0));
+  ctx.lineTo(px(maxX),py(Math.min(k*maxX,maxF)));
+  ctx.stroke();
+
+  const F = k*currentX;
+  if(F <= maxF) {
+    ctx.fillStyle = "#dc2626";
+    ctx.beginPath();
+    ctx.arc(px(currentX),py(F),6,0,Math.PI*2);
+    ctx.fill();
+  }
+}
+
+function resetValues() {
+  kSlider.value = 100;
+  xSlider.value = 0.10;
+  document.getElementById("comparison").hidden = true;
+  update();
+}
+
+function compareSprings() {
+  const x = Number(xSlider.value);
+  const soft = 50*x;
+  const stiff = 250*x;
+
+  const panel = document.getElementById("comparison");
+  panel.hidden = false;
+  panel.innerHTML =
+    "<b>Comparison at the same displacement (" +
+    x.toFixed(2) + " m)</b><br><br>" +
+    "Soft spring (50 N/m): <b>" + soft.toFixed(1) + " N</b><br>" +
+    "Stiff spring (250 N/m): <b>" + stiff.toFixed(1) + " N</b>";
+}
+
+kSlider.addEventListener("input",update);
+xSlider.addEventListener("input",update);
+update();
+</script>
+
+</body>
+</html>
